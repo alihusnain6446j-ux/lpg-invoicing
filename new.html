@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}New invoice{% endblock %}
+{% macro line(description='', unit='cylinder', quantity='1', rate='') %}
+<div class="line">
+  <label>Description<input name="description" value="{{ description }}" maxlength="160" placeholder="e.g. LPG refill, 11.8 kg" required></label>
+  <label>Unit<select name="unit">
+    {% for option in ('cylinder','kg','delivery','item') %}<option {% if option == unit %}selected{% endif %}>{{ option }}</option>{% endfor %}
+  </select></label>
+  <label>Quantity<input type="number" name="quantity" value="{{ quantity }}" min="0.01" max="100000" step="0.01" required></label>
+  <label>Unit price (PKR)<input type="number" name="rate" value="{{ rate }}" min="0" max="10000000" step="0.01" required></label>
+  <button class="remove" type="button">Remove</button>
+</div>
+{% endmacro %}
+{% block content %}
+<a class="back" href="{{ url_for('dashboard') }}">← Invoices</a>
+<div class="page-head"><div><h1>New invoice</h1><p>Save the invoice, then review it before sending.</p></div></div>
+<form method="post" class="stack">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <section class="panel">
+    <h2>Bill to</h2>
+    <div class="fields">
+      <label>Customer name<input name="customer" value="{{ request.form.get('customer', '') }}" maxlength="120" required></label>
+      <label>Customer email<input type="email" name="email" value="{{ request.form.get('email', '') }}" maxlength="254" required></label>
+      <label>Billing address <small>Optional</small><textarea name="address" maxlength="300">{{ request.form.get('address', '') }}</textarea></label>
+      <label>Due date<input type="date" name="due" value="{{ request.form.get('due', today) }}" min="{{ today }}" required></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Line items</h2>
+    <div id="items">
+      {% set descriptions = request.form.getlist('description')[:30] %}
+      {% if descriptions %}
+        {% for description in descriptions %}
+          {{ line(description, request.form.getlist('unit')[loop.index0], request.form.getlist('quantity')[loop.index0], request.form.getlist('rate')[loop.index0]) }}
+        {% endfor %}
+      {% else %}{{ line() }}{% endif %}
+    </div>
+    <template id="line-template">{{ line() }}</template>
+    <button id="add-line" type="button" class="secondary">+ Add line item</button>
+  </section>
+  <section class="panel fields">
+    <label>Tax rate (%) <small>Optional</small><input type="number" name="tax" value="{{ request.form.get('tax', '0') }}" min="0" max="100" step="0.01"></label>
+    <label>Notes <small>Optional</small><textarea name="notes" maxlength="500" placeholder="Delivery reference or other instructions">{{ request.form.get('notes', '') }}</textarea></label>
+  </section>
+  <div class="actions"><button class="primary" type="submit">Save invoice</button><a class="button" href="{{ url_for('dashboard') }}">Cancel</a></div>
+</form>
+{% endblock %}

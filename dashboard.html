@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Invoices</h1><p>Manage your LPG sales and payments in PKR.</p></div>
+  <a class="button primary" href="{{ url_for('create_invoice') }}">+ New invoice</a>
+</div>
+<div class="stats">
+  <div class="panel stat"><span>Total invoices</span><strong>{{ summary.count }}</strong></div>
+  <div class="panel stat"><span>Unpaid, including drafts</span><strong>{{ summary.outstanding|pkr }}</strong></div>
+  <div class="panel stat"><span>Paid</span><strong>{{ summary.paid|pkr }}</strong></div>
+</div>
+<section class="panel">
+  <form class="search" method="get">
+    <label for="search">Find an invoice</label>
+    <div class="actions">
+      <input id="search" type="search" name="q" value="{{ query }}" maxlength="160" placeholder="Customer, email or invoice number">
+      <button type="submit">Search</button>
+      {% if query %}<a class="button" href="{{ url_for('dashboard') }}">Clear</a>{% endif %}
+    </div>
+  </form>
+  {% if invoices %}
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Invoice</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Email</th><th>Payment</th></tr></thead>
+      <tbody>
+        {% for invoice in invoices %}
+        <tr>
+          <td><a href="{{ url_for('detail', invoice_id=invoice.id) }}">{{ invoice|number }}</a></td>
+          <td>{{ invoice.customer }}<small>{{ invoice.email }}</small></td>
+          <td>{{ invoice.due_date }}</td><td class="amount">{{ invoice.total|pkr }}</td>
+          <td><span class="badge {{ invoice.mail_state }}">{{ invoice.mail_state|capitalize }}</span></td>
+          <td><span class="badge {{ 'paid' if invoice.paid_at else '' }}">{{ 'Paid' if invoice.paid_at else 'Unpaid' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="empty">{{ 'No invoices match your search.' if query else 'No invoices yet. Create an invoice to get started.' }}</p>{% endif %}
+</section>
+{% endblock %}

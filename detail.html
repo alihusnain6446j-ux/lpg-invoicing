@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice|number }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('dashboard') }}">← Invoices</a>
+<div class="page-head">
+  <div><h1>{{ invoice|number }}</h1><p>Issued {{ invoice.issue_date }} · Due {{ invoice.due_date }}</p></div>
+  <div class="actions">
+    <a class="button" href="{{ url_for('download', invoice_id=invoice.id) }}">Download PDF</a>
+    {% if invoice.mail_state in ('draft', 'failed') %}
+    <form method="post" action="{{ url_for('send_invoice', invoice_id=invoice.id) }}" data-confirm="Send this invoice to {{ invoice.email }}?">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <button class="primary" type="submit">{{ 'Retry email' if invoice.mail_state == 'failed' else 'Send email' }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+<div class="panel">
+  <div class="fields parties">
+    <div><h2>From</h2><strong>{{ data.seller.name }}</strong><div class="multiline">{{ data.seller.address }}</div><div>{{ data.seller.contact }}</div><div>{{ data.seller.reference }}</div></div>
+    <div><h2>Bill to</h2><strong>{{ invoice.customer }}</strong><div>{{ invoice.email }}</div><div class="multiline">{{ data.address }}</div></div>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Description</th><th>Unit</th><th>Quantity</th><th>Unit price</th><th>Amount</th></tr></thead>
+      <tbody>
+      {% for item in data['items'] %}
+      <tr><td>{{ item.description }}</td><td>{{ item.unit }}</td><td>{{ item.quantity }}</td><td class="amount">{{ item.rate|pkr }}</td><td class="amount">{{ item.total|pkr }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <dl class="totals">
+    <div><dt>Subtotal</dt><dd>{{ data.subtotal|pkr }}</dd></div>
+    <div><dt>Tax ({{ data.tax_rate }}%)</dt><dd>{{ data.tax|pkr }}</dd></div>
+    <div><dt>Invoice total</dt><dd>{{ invoice.total|pkr }}</dd></div>
+  </dl>
+  {% if data.seller.payment %}<h2>Payment instructions</h2><p class="multiline">{{ data.seller.payment }}</p>{% endif %}
+  {% if data.notes %}<h2>Notes</h2><p class="multiline">{{ data.notes }}</p>{% endif %}
+</div>
+<div class="panel activity">
+  <div>
+    <h2>Status</h2>
+    <p>Email <span class="badge {{ invoice.mail_state }}">{{ invoice.mail_state|capitalize }}</span> {% if invoice.sent_at %}<small>{{ invoice.sent_at[:10] }}</small>{% endif %}</p>
+    {% if invoice.mail_state in ('sending','uncertain') %}<p>Check your mail provider logs if this status persists.</p>{% endif %}
+    <p>Payment <span class="badge {{ 'paid' if invoice.paid_at else '' }}">{{ 'Paid' if invoice.paid_at else 'Unpaid' }}</span> {% if invoice.paid_at %}<small>{{ invoice.paid_at[:10] }}</small>{% endif %}</p>
+  </div>
+  {% if not invoice.paid_at %}
+  <form method="post" action="{{ url_for('mark_paid', invoice_id=invoice.id) }}" data-confirm="Record this invoice as paid in full?">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button type="submit">Mark as paid</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
